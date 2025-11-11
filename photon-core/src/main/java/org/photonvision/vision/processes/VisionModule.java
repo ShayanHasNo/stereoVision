@@ -22,6 +22,7 @@ import edu.wpi.first.cscore.VideoException;
 import edu.wpi.first.math.util.Units;
 import io.javalin.websocket.WsContext;
 import java.nio.file.Path;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedList;
@@ -36,6 +37,7 @@ import org.photonvision.common.dataflow.DataChangeService;
 import org.photonvision.common.dataflow.DataChangeService.SubscriberHandle;
 import org.photonvision.common.dataflow.events.OutgoingUIEvent;
 import org.photonvision.common.dataflow.networktables.NTDataPublisher;
+import org.photonvision.common.dataflow.networktables.NetworkTablesManager;
 import org.photonvision.common.dataflow.statusLEDs.StatusLEDConsumer;
 import org.photonvision.common.dataflow.websocket.UICameraConfiguration;
 import org.photonvision.common.dataflow.websocket.UIDataPublisher;
@@ -239,14 +241,25 @@ public class VisionModule {
      */
     void setRecording(boolean shouldRecord) {
         if (shouldRecord) {
+            String camPath =
+                    visionSource.getSettables().getConfiguration().nickname
+                            + "_"
+                            + visionSource.getSettables().getConfiguration().uniqueName;
+
+            String recordingPath = NetworkTablesManager.getInstance().getMatchData();
+            if (recordingPath == null || recordingPath.isEmpty()) {
+                // No match is currently active, use timestamp
+                recordingPath =
+                        DateTimeFormatter.ofPattern(PathManager.LOG_DATE_TIME_FORMAT)
+                                .format(java.time.LocalDateTime.now());
+            }
+
             Path outputPath =
                     PathManager.getInstance()
                             .getRootFolder()
                             .resolve("recordings")
-                            .resolve(
-                                    visionSource.getSettables().getConfiguration().nickname
-                                            + "_"
-                                            + visionSource.getSettables().getConfiguration().uniqueName);
+                            .resolve(camPath)
+                            .resolve(recordingPath);
 
             if (!outputPath.toFile().exists()) {
                 outputPath.toFile().mkdirs();
@@ -263,7 +276,6 @@ public class VisionModule {
                 logger.error("Exception creating FrameRecorder", e);
                 return;
             }
-            logger.info("Starting frame recorder to path: " + outputPath);
             frameRecorder.startRecording();
         } else {
             if (frameRecorder == null || !frameRecorder.isRecording()) {

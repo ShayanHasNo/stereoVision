@@ -107,8 +107,6 @@ public class FrameRecorder implements Releasable {
             return false;
         }
 
-        logger.warn("Recording frame at time: " + System.currentTimeMillis());
-
         // Clone the mat so we don't hold references to pipeline memory
         Mat cloned = cvmat.getMat().clone();
 

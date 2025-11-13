@@ -17,6 +17,7 @@
 
 package org.photonvision.common.dataflow.websocket;
 
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import org.photonvision.common.configuration.CameraConfiguration;
@@ -57,4 +58,7 @@ public class UICameraConfiguration {
     // Status for if the underlying device is present and such
     public boolean isConnected;
     public boolean hasConnected;
+
+    // List of all the recordings for this camera
+    public List<Path> recordings;
 }

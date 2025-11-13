@@ -2,6 +2,8 @@
 import PvSelect, { type SelectItem } from "@/components/common/pv-select.vue";
 import PvInput from "@/components/common/pv-input.vue";
 import PvNumberInput from "@/components/common/pv-number-input.vue";
+import TooltippedLabel from "@/components/common/pv-tooltipped-label.vue";
+
 import { useCameraSettingsStore } from "@/stores/settings/CameraSettingsStore";
 import { useStateStore } from "@/stores/StateStore";
 import { computed, ref, watchEffect } from "vue";
@@ -15,7 +17,14 @@ const tempSettingsStruct = ref<CameraSettingsChangeRequest>({
   fov: useCameraSettingsStore().currentCameraSettings.fov.value,
   quirksToChange: Object.assign({}, useCameraSettingsStore().currentCameraSettings.cameraQuirks.quirks)
 });
-
+const focusMode = computed<boolean>({
+  get: () => useCameraSettingsStore().isFocusMode,
+  set: (v) =>
+    useCameraSettingsStore().changeCurrentPipelineIndex(
+      v ? -3 : useCameraSettingsStore().currentCameraSettings.lastPipelineIndex || 0,
+      true
+    )
+});
 const arducamSelectWrapper = computed<number>({
   get: () => {
     if (tempSettingsStruct.value.quirksToChange.ArduOV9281Controls) return 1;
@@ -136,7 +145,7 @@ const wrappedCameras = computed<SelectItem[]>(() =>
 <template>
   <v-card class="mb-3 rounded-12" color="surface" dark>
     <v-card-title class="pb-0">Camera Settings</v-card-title>
-    <v-card-text class="pt-3">
+    <v-card-text class="pb-3">
       <pv-select
         v-model="useStateStore().currentCameraUniqueName"
         label="Camera"
@@ -166,7 +175,18 @@ const wrappedCameras = computed<SelectItem[]>(() =>
         ]"
         :select-cols="8"
       />
+
+      <v-row class="align-center">
+        <v-col cols="4">
+          <tooltipped-label tooltip="Enable Focus Mode to focus the lens on your camera" label="Focus Mode" />
+        </v-col>
+
+        <v-col cols="6">
+          <v-switch v-model="focusMode" color="primary" hide-details />
+        </v-col>
+      </v-row>
     </v-card-text>
+
     <v-card-text class="d-flex pt-0">
       <v-col cols="6" class="pa-0 pr-2">
         <v-btn

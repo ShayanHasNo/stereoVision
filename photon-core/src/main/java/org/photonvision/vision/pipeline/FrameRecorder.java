@@ -36,6 +36,7 @@ public class FrameRecorder implements Releasable {
     private final Thread writerThread;
     private final AtomicBoolean recording;
     private final AtomicBoolean shutdown;
+    private int frameCounter = 0;
 
     public enum RecordingStrategy {
         SNAPSHOTS
@@ -120,11 +121,24 @@ public class FrameRecorder implements Releasable {
      * is full, the oldest frame is dropped (this should rarely happen).
      *
      * @param cvmat The frame to record
-     * @return true if frame was queued, false if recording is not active or queue is full
+     * @return true if frame was queued, false if recording is not active, queue is full, or we've run
+     *     out of disk space.
      */
     public boolean recordFrame(CVMat cvmat) {
         if (!recording.get() || shutdown.get()) {
             return false;
+        }
+
+        if (frameCounter % 100 == 0) {
+            double availableSpace = HardwareManager.getInstance().metricsManager.getDiskSpaceAvailable();
+
+            // Check if we're under 4 GB of available space, if so stop recording
+            if (availableSpace < 4 * 1024 * 1024) {
+                logger.error(
+                        "Low disk space available (" + availableSpace / 1024 + " MB). Stopping FrameRecorder.");
+                stopRecording();
+                return false;
+            }
         }
 
         // Clone the mat so we don't hold references to pipeline memory
@@ -137,6 +151,8 @@ public class FrameRecorder implements Releasable {
             // Queue full, release the cloned mat
             cloned.release();
         }
+
+        frameCounter++;
 
         return added;
     }

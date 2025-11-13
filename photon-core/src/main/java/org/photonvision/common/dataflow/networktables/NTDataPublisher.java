@@ -127,12 +127,14 @@ public class NTDataPublisher implements CVPipelineResultConsumer {
     private void removeEntries() {
         if (pipelineIndexListener != null) pipelineIndexListener.remove();
         if (driverModeListener != null) driverModeListener.remove();
+        if (recordingListener != null) recordingListener.remove();
         ts.removeEntries();
     }
 
     private void updateEntries() {
         if (pipelineIndexListener != null) pipelineIndexListener.remove();
         if (driverModeListener != null) driverModeListener.remove();
+        if (recordingListener != null) recordingListener.remove();
 
         ts.updateEntries();
 
